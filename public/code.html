@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TinyLink — Link Stats</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-white shadow">
+    <div class="max-w-3xl mx-auto p-4">
+      <a href="/" class="text-blue-600 text-sm hover:underline">&larr; Back to Dashboard</a>
+      <h1 class="text-2xl font-bold text-gray-700 mt-2">Link Statistics</h1>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="max-w-3xl mx-auto px-4 py-6">
+
+    <div class="bg-white p-6 rounded-lg shadow">
+
+      <!-- Not Found Message -->
+      <p id="notfound" class="text-red-600 font-semibold hidden">
+        Link not found.
+      </p>
+
+      <!-- Stats Container -->
+      <div id="statsBox">
+        <h2 class="text-xl font-semibold mb-4">Details</h2>
+
+        <dl class="space-y-3">
+
+          <div>
+            <dt class="font-medium text-gray-700">Short Code</dt>
+            <dd id="s-code" class="text-gray-900"></dd>
+          </div>
+
+          <div>
+            <dt class="font-medium text-gray-700">Target URL</dt>
+            <dd id="s-url" class="text-blue-700 underline break-all"></dd>
+          </div>
+
+          <div>
+            <dt class="font-medium text-gray-700">Total Clicks</dt>
+            <dd id="s-clicks" class="text-gray-900"></dd>
+          </div>
+
+          <div>
+            <dt class="font-medium text-gray-700">Last Clicked</dt>
+            <dd id="s-last" class="text-gray-900"></dd>
+          </div>
+
+          <div>
+            <dt class="font-medium text-gray-700">Created At</dt>
+            <dd id="s-created" class="text-gray-900"></dd>
+          </div>
+
+        </dl>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Script to load stats -->
+  <script>
+    // Extract code from URL path: /code/<code>
+    const match = window.location.pathname.match(/^\/code\/([A-Za-z0-9]{6,8})$/);
+
+    if (!match) {
+      document.getElementById('notfound').classList.remove('hidden');
+      document.getElementById('statsBox').classList.add('hidden');
+    } else {
+      const code = match[1];
+
+      fetch(`/api/links/${code}`)
+        .then(async (res) => {
+          if (res.status === 404) throw new Error("not found");
+          return res.json();
+        })
+        .then((data) => {
+          // Populate fields
+          document.getElementById('s-code').textContent = data.code;
+          document.getElementById('s-url').innerHTML =
+            `<a href="${data.url}" target="_blank">${data.url}</a>`;
+          document.getElementById('s-clicks').textContent = data.clicks;
+
+          document.getElementById('s-last').textContent =
+            data.last_clicked ? new Date(data.last_clicked).toLocaleString() : "Never";
+
+          document.getElementById('s-created').textContent =
+            new Date(data.created_at).toLocaleString();
+        })
+        .catch(() => {
+          document.getElementById('notfound').classList.remove('hidden');
+          document.getElementById('statsBox').classList.add('hidden');
+        });
+    }
+  </script>
+
+</body>
+</html>
